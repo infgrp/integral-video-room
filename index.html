@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>적분 상영관 — 치환 적분과 극좌표의 넓이</title>
+<meta name="description" content="전형적·비정형적 치환 적분, 치환이 넓이를 바꾸는 모습, 직교좌표와 극좌표의 넓이 구하기. 수식 애니메이션 세 편을 이어서 상영합니다.">
+<style>
+:root { --bg: #07080d; --ink: #ece8dc; --dim: #9aa0b8; --gold: #f0b25a; --line: rgba(255,255,255,.13); --card: rgba(22,24,38,.82); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; }
+body { display: flex; flex-direction: column; min-height: 100%; background: radial-gradient(120% 80% at 50% 0%, #15182a 0%, #07080d 62%); }
+header { display: flex; align-items: baseline; gap: 14px; padding: 12px 20px 8px; flex-wrap: wrap; }
+header h1 { margin: 0; font-size: 20px; font-weight: 700; color: var(--gold); letter-spacing: .01em; }
+header p { margin: 0; font-size: 13.5px; color: var(--dim); }
+#stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 16px; }
+#screen { position: relative; height: 100%; max-height: 100%; aspect-ratio: 16 / 9; max-width: 100%; background: #000; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line), 0 24px 70px rgba(0,0,0,.65), 0 0 120px rgba(240,178,90,.07); }
+video { width: 100%; height: 100%; display: block; background: #000; }
+video::cue { font-family: "Noto Sans KR", sans-serif; font-size: 1.05em; background: rgba(0,0,0,.72); color: #fff; }
+#gate { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; background: rgba(4,5,10,.55); cursor: pointer; border: 0; color: var(--ink); font: inherit; width: 100%; }
+#gate.on { display: flex; }
+#gate .disc { width: 96px; height: 96px; border-radius: 50%; background: var(--gold); display: grid; place-items: center; box-shadow: 0 10px 40px rgba(240,178,90,.35); }
+#gate .disc::after { content: ""; border-style: solid; border-width: 18px 0 18px 30px; border-color: transparent transparent transparent #17130a; margin-left: 8px; }
+#gate span { font-size: 16px; font-weight: 600; text-shadow: 0 2px 10px #000; }
+#sound { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); display: none; padding: 10px 18px; border-radius: 999px; border: 0; background: var(--gold); color: #17130a; font: 700 15px "Noto Sans KR", sans-serif; cursor: pointer; box-shadow: 0 8px 28px rgba(0,0,0,.5); }
+#sound.on { display: block; }
+footer { padding: 10px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
+#chapters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+#chapters::-webkit-scrollbar { display: none; }
+#chapters button { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; padding: 7px 12px 7px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 500 13px "Noto Sans KR", sans-serif; cursor: pointer; white-space: nowrap; }
+#chapters button b { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 50%; background: #262a40; color: var(--gold); font-size: 12px; font-weight: 700; }
+#chapters button { max-width: none; }
+#chapters button small { color: var(--dim); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+#chapters button.now { border-color: var(--gold); background: rgba(240,178,90,.16); }
+#chapters button.now b { background: var(--gold); color: #17130a; }
+#chapters button:hover { background: #262a42; }
+#opts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--dim); }
+#opts .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+#opts button { padding: 6px 12px; border: 0; background: transparent; color: var(--dim); font: 500 12.5px "Noto Sans KR", sans-serif; cursor: pointer; }
+#opts button.on { background: #2a2f4a; color: var(--ink); }
+#opts .gap { flex: 1 1 auto; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 720px) { header { padding: 10px 14px 6px; } header h1 { font-size: 17px; } header p { display: none; } #stage { padding: 0 8px; } #opts .hint { display: none; } }
+@media (max-height: 520px) { header { display: none; } footer { padding: 6px 10px 8px; } #opts { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>적분 상영관</h1>
+  <p id="sub">치환 적분과 극좌표의 넓이 · 수식 애니메이션 세 편 · 소리 없음</p>
+</header>
+
+<main id="stage">
+  <div id="screen">
+    <video id="v" controls playsinline muted preload="auto"></video>
+    <button id="gate" type="button" aria-label="영상 재생"><i class="disc"></i><span>눌러서 상영 시작</span></button>
+  </div>
+</main>
+
+<footer>
+  <nav id="chapters" aria-label="영상 고르기"></nav>
+  <div id="opts">
+    <span>화질</span>
+    <span class="seg"><button type="button" data-q="1080" class="on">1080p</button><button type="button" data-q="4k">4K</button></span>
+    <span>이어 보기</span>
+    <span class="seg"><button type="button" data-auto="on" class="on">켜기</button><button type="button" data-auto="off">끄기</button></span>
+    <span class="gap"></span>
+    <span class="hint">스페이스 재생·멈춤 · ← → 5초 · N 다음 영상 · F 전체 화면</span>
+  </div>
+</footer>
+
+<script>
+// 세 편을 차례로 상영한다. 소리가 없는 영상이라 입장하면 바로 재생된다.
+const LIST = [
+  { id: "usub_types", name: "전형적인 치환과 비정형적인 치환", sec: 101 },
+  { id: "usub_area", name: "치환 적분은 넓이를 어떻게 바꾸는가", sec: 60 },
+  { id: "polar_area", name: "직교좌표의 넓이와 극좌표의 넓이", sec: 181 },
+];
+const v = document.getElementById("v"), gate = document.getElementById("gate"), nav = document.getElementById("chapters");
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+let cur = -1, q = "1080", auto = true;
+const src = (k) => `video/${LIST[k].id}_${q}.mp4`;
+
+LIST.forEach((it, k) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.innerHTML = `<b>${k + 1}</b>${it.name}<small>${fmt(it.sec)}</small>`;
+  b.addEventListener("click", () => open(k));
+  nav.appendChild(b);
+});
+const chips = [...nav.children];
+
+async function play() {
+  gate.classList.remove("on");
+  try { await v.play(); } catch { gate.classList.add("on"); }
+}
+function open(k, at = 0) {
+  cur = k;
+  chips.forEach((c, i) => c.classList.toggle("now", i === k));
+  chips[k].scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  v.poster = `poster_${LIST[k].id}.jpg`;
+  v.src = src(k);
+  v.addEventListener("loadedmetadata", () => { if (at) v.currentTime = at; play(); }, { once: true });
+  v.load();
+  try { history.replaceState(null, "", "#" + (k + 1)); } catch { /* 무시 */ }
+}
+v.addEventListener("ended", () => { if (auto) open((cur + 1) % LIST.length); });
+v.addEventListener("play", () => gate.classList.remove("on"));
+gate.addEventListener("click", play);
+
+document.querySelectorAll("[data-q]").forEach((b) => b.addEventListener("click", () => {
+  if (b.classList.contains("on")) return;
+  document.querySelectorAll("[data-q]").forEach((x) => x.classList.toggle("on", x === b));
+  q = b.dataset.q; open(cur, v.currentTime);
+}));
+document.querySelectorAll("[data-auto]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-auto]").forEach((x) => x.classList.toggle("on", x === b));
+  auto = b.dataset.auto === "on";
+}));
+
+addEventListener("keydown", (e) => {
+  if (e.target.closest("button") && (e.key === " " || e.key === "Enter")) return;
+  if (e.key === " " || e.key === "k") { e.preventDefault(); v.paused ? play() : v.pause(); }
+  else if (e.key === "ArrowRight") v.currentTime = Math.min(v.duration || 1e9, v.currentTime + 5);
+  else if (e.key === "ArrowLeft") v.currentTime = Math.max(0, v.currentTime - 5);
+  else if (e.key === "n" || e.key === "N") open((cur + 1) % LIST.length);
+  else if (e.key === "f" || e.key === "F") { document.fullscreenElement ? document.exitFullscreen() : document.getElementById("screen").requestFullscreen?.(); }
+});
+const h = parseInt(location.hash.slice(1), 10);
+open(h >= 1 && h <= LIST.length ? h - 1 : 0);
+</script>
+</body>
+</html>
